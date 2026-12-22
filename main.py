@@ -16,6 +16,7 @@ from utils.google_drive import download_drive_file
 
 
 CURATED_FILE_PATH = r"G:\My Drive\Finanace\finance_curated.csv"
+DATA_REFRESH_TTL_SECONDS = 300
 
 
 def _file_state(data_file):
@@ -34,7 +35,7 @@ def _file_state(data_file):
         return "missing"
 
 
-@st.cache_resource
+@st.cache_resource(ttl=DATA_REFRESH_TTL_SECONDS)
 def _setup_cached(
     data_file=CURATED_FILE_PATH,
     file_state_signal=None,
@@ -107,13 +108,7 @@ def _setup_cached(
 
 
 def setup(data_file=CURATED_FILE_PATH):
-    """Public entry point — same call signature as before (no args needed).
-
-    Computes the data file's current size+mtime and passes it through to
-    _setup_cached so Streamlit's cache_resource correctly detects when the
-    underlying file has changed and reruns setup instead of returning a
-    stale (db, all_data) from earlier in the app's lifetime.
-    """
+    """Load cached finance data, refreshing changed sources automatically."""
     drive_settings = get_secret_section("google_drive")
     if drive_settings is not None:
         drive_file_id = drive_settings.get("file_id")
@@ -137,7 +132,8 @@ def setup(data_file=CURATED_FILE_PATH):
             _service_account_info=dict(service_account_info),
         )
 
-    if not Path(r"G:\My Drive\Finanace\expense.xlsx").exists():
+    source_file = Path(r"G:\My Drive\Finanace\expense.xlsx")
+    if not source_file.exists():
         raise RuntimeError(
             "Google Drive secrets are required when the local G: drive "
             "source file is unavailable."
@@ -145,7 +141,7 @@ def setup(data_file=CURATED_FILE_PATH):
 
     return _setup_cached(
         data_file,
-        file_state_signal=_file_state(data_file),
+        file_state_signal=_file_state(source_file),
     )
 
 

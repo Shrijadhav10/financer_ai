@@ -57,17 +57,17 @@ FINANCIAL_ADVICE - asking for general financial advice, suggestions, or recommen
 TOTAL_SPEND - asking for their all-time total spending, with no specific month/category mentioned
 FORECAST - asking to predict/forecast future spending
 TOP_CATEGORY_SPEND - asking which category/categories they spend the most on, or for a ranked breakdown by category
-CATEGORY_SPEND - asking specifically about food spending
+CATEGORY_SPEND - asking about spending in one named category (such as food, transport, health, or utilities)
 ITEM_SPEND - asking about spending on a specific item/product (e.g. "athithi", "banana", "ola", "gym", etc.) that is not a category
 SAVINGS - asking how to save money or for savings suggestions (not asking to forecast or buy something)
 OVESPENDING - asking about overspending or where they are overspending
-DATE_QUERY - asking about spending on a specific date, day, month, or time period (e.g. "June 2026", "last month", "yesterday")
+DATE_QUERY - asking about spending in a specific year, date, day, month, or time period (e.g. "2026", "June 2026", "last month", "yesterday")
 RAG - anything else: open-ended questions, follow-ups, or questions that don't clearly match another label above
 
 Rules:
 - If the query mentions buying/affording a specific priced item, always choose PURCHASE_ADVICE, even if it also mentions saving or a date.
 - If the query asks "which/where/what category do I spend most on", choose TOP_CATEGORY_SPEND even if "food" is also mentioned.
-- Only choose CATEGORY_SPEND if food is the clear subject and no ranking ("top", "which", "most") is being asked for.
+- Choose CATEGORY_SPEND for a single named category unless the user asks for a ranking or comparison.
 - Only choose ITEM_SPEND if asking about a specific product/item name (like a restaurant, food item, app, etc.), NOT a category.
 - If uncertain, prefer RAG over guessing a structured intent.
 
@@ -111,7 +111,7 @@ def detect_intent(query):
         # If no date can actually be parsed out of a query the LLM thought
         # was date-related, fall back to RAG rather than guessing.
         month, year, day = extract_date_filter(query)
-        if month is None:
+        if year is None:
             return FALLBACK_INTENT
         return "DATE_SPEND" if day is not None else "MONTHLY_SPEND"
 

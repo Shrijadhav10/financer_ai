@@ -4,9 +4,8 @@ def get_total_spend(df):
 
 
 def get_category_spend(df, category):
-
     filtered = df[
-        df['category'] == category.lower()
+        df['category'].astype(str).str.casefold() == category.casefold()
     ]
 
     return round(filtered['price'].sum(), 2)

@@ -10,7 +10,7 @@ means.
 This module asks the LLM to rewrite a query using prior conversation
 turns ONLY when needed, producing a self-contained query that can then go
 through the existing detect_intent() -> run_finance_agent() pipeline
-completely unchanged. No other file needs to change.
+completely unchanged.
 
 Design choices:
 - If there's no history yet (first message in a session), skip the LLM
@@ -55,10 +55,9 @@ Rewritten self-contained question:"""
 def resolve_query(query, history):
     """Return a self-contained version of `query`, using `history` if needed.
 
-    `history` is expected to be the same kind of newline-joined
-    "role: content" string chatbot.py already builds. If history is empty
-    (first message of a session), the query is returned unchanged and no
-    API call is made.
+    `history` contains earlier turns only, formatted as newline-joined
+    "role: content" lines. If it is empty, the query is returned unchanged
+    and no API call is made.
     """
     if not history or not history.strip():
         return query

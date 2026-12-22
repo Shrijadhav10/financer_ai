@@ -4,6 +4,9 @@ from main import setup
 from components.filters import apply_filters
 from components.charts import show_category_chart
 from components.category_drilldown import show_category_drilldown
+from components.theme import apply_theme, show_hero
+
+apply_theme()
 
 db, all_data = setup()
 all_data = all_data.copy()
@@ -23,7 +26,11 @@ filtered_data = apply_filters(all_data)
 # ---------------------------
 # TITLE
 # ---------------------------
-st.title("📂 Category Analysis")
+show_hero(
+    "Category analysis",
+    "Explore where your money goes, from broad categories to individual expenses.",
+    icon="📂",
+)
 
 # ---------------------------
 # CHARTS

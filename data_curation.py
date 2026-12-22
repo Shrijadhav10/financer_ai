@@ -1,7 +1,9 @@
-import pandas as pd
-from datetime import datetime
-import calendar
+from io import StringIO
 from pathlib import Path
+import calendar
+from datetime import datetime
+
+import pandas as pd
 
 # ==========================
 # CONFIGURATION
@@ -135,10 +137,28 @@ def refresh_finance(
 
     curated_df = curated_df.sort_values(
         by=["Year", "Date"]
-    )
+    ).reset_index(drop=True)
 
-    Path(output_file).parent.mkdir(parents=True, exist_ok=True)
-    curated_df.to_csv(output_file, index=False)
+    output_path = Path(output_file)
+    csv_buffer = StringIO()
+    curated_df.to_csv(csv_buffer, index=False)
+    csv_content = csv_buffer.getvalue()
+    existing_content = (
+        output_path.read_bytes().decode("utf-8") if output_path.exists() else None
+    )
+    existing_normalized = (
+        existing_content.replace("\r\n", "\n").replace("\r", "\n")
+        if existing_content is not None
+        else None
+    )
+    csv_normalized = csv_content.replace("\r\n", "\n").replace("\r", "\n")
+    if (
+        existing_normalized is None
+        or existing_normalized != csv_normalized
+    ):
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        with output_path.open("w", encoding="utf-8", newline="") as output:
+            output.write(csv_content)
 
     print("\nDone!")
     print(f"Records created: {len(curated_df)}")

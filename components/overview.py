@@ -1,5 +1,6 @@
 import streamlit as st
 
+from utils.helpers import format_inr
 
 def show_overview(all_data, filtered_data):
 
@@ -14,7 +15,7 @@ def show_overview(all_data, filtered_data):
 
     col2.metric(
         "Total Spend",
-        f"₹{round(all_data['price'].sum(), 2)}"
+        format_inr(all_data["price"].sum())
     )
 
     col3.metric(
@@ -33,7 +34,7 @@ def show_overview(all_data, filtered_data):
 
     col2.metric(
         "Spend",
-        f"₹{round(filtered_data['price'].sum(), 2)}"
+        format_inr(filtered_data["price"].sum())
     )
 
     col3.metric(

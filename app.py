@@ -8,11 +8,15 @@ from components.charts import (
     show_yearly_trend
 )
 from components.insights import show_advisor_dashboard, show_smart_insights
+from components.theme import apply_theme, show_hero
+from utils.helpers import format_inr
 
 st.set_page_config(
     page_title="Finance AI Advisor",
+    page_icon="💸",
     layout="wide"
 )
+apply_theme()
 
 db, all_data = setup()
 all_data = all_data.copy()
@@ -28,20 +32,20 @@ months_covered = all_data["date"].dt.to_period("M").nunique()
 avg_monthly = total_spend / months_covered if months_covered else 0
 years_covered = len(sorted(all_data["year"].unique()))
 
-st.title("💼 Finance AI Advisor Dashboard")
-st.markdown(
-    "Welcome to your financial advisor dashboard — track 3 years of expenses, review category trends, and get smart recommendations in one place."
+show_hero(
+    "Finance AI Advisor",
+    "A clear view of your spending, category trends, and opportunities to save.",
+    icon="💼",
 )
 
 # ---------------------------
 # KPI CARDS
 # ---------------------------
-metrics = st.columns(5)
-metrics[0].metric("Total Records", len(all_data))
-metrics[1].metric("Total Spend", f"₹{total_spend:,.0f}")
-metrics[2].metric("Years Covered", years_covered)
-metrics[3].metric("Avg Monthly", f"₹{round(avg_monthly, 0):,}")
-metrics[4].metric("Months Covered", months_covered)
+metrics = st.columns(4)
+metrics[0].metric("Transactions", format_inr(len(all_data)))
+metrics[1].metric("Total spend", format_inr(total_spend))
+metrics[2].metric("Monthly average", format_inr(avg_monthly))
+metrics[3].metric("Data coverage", f"{years_covered} years · {months_covered} months")
 
 st.markdown("---")
 
@@ -74,4 +78,4 @@ with insight_col:
 
 st.markdown("---")
 
-st.info("Use the left sidebar to jump between Overview, Category Analysis, and AI Assistant pages.")
+st.caption("Explore Overview, Category Analysis, and AI Assistant from the sidebar.")
