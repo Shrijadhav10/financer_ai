@@ -1,9 +1,11 @@
 import streamlit as st
 import pandas as pd
 
+from utils.helpers import format_inr
+
 
 def show_advisor_dashboard(all_data):
-    st.subheader("🧠 Financial Advisor Summary")
+    st.subheader("Financial advisor summary")
 
     if all_data.empty:
         st.info("No expense data is available to show advisor insights.")
@@ -43,8 +45,8 @@ def show_advisor_dashboard(all_data):
     top_share = top_category_value / total_3y * 100 if total_3y else 0
 
     col1, col2, col3 = st.columns(3)
-    col1.metric("3Y Spend", f"₹{round(total_3y, 0):,}")
-    col2.metric("Avg Monthly", f"₹{round(avg_monthly, 0):,}")
+    col1.metric("3-year spend", format_inr(total_3y))
+    col2.metric("Average per month", format_inr(avg_monthly))
     col3.metric("Top Category", f"{top_category_name}")
 
     if yoy_change is not None:
@@ -77,9 +79,9 @@ def show_advisor_dashboard(all_data):
             "Expense behavior looks stable. Keep monitoring category trends and avoid one-off high-cost items."
         )
 
-    st.subheader("💬 Advisor Recommendations")
+    st.subheader("Advisor recommendations")
     for item in suggestions:
-        st.write(f"- {item}")
+        st.info(item)
 
 
 def show_smart_insights(filtered_data, category):
@@ -94,7 +96,7 @@ def show_smart_insights(filtered_data, category):
     top_value = category.max()
 
     st.success(
-        f"💡 Highest spending category: {top_category} (₹{round(top_value,2)})"
+        f"Highest spending category: {top_category} ({format_inr(top_value, 2)})"
     )
 
     total_spend = filtered_data['price'].sum()

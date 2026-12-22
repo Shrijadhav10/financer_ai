@@ -74,22 +74,24 @@ CATEGORY_MAP = {
         "kulfi", "cake", "chocolate", "sweet", "pede", "rabadi", "milk", "curd", "dahi",
         "dhai", "paneer", "oats", "dal", "sugarcane", "sugar", "oil", "vegetables",
         "grocery", "groceries", "kirani", "kirana", "green mart", "greenmart", "zepto",
-        "dhaba", "food", "hungerbox", "hunger box", "athithi","uta","khana","7/12 hotel","mcdonald's"
+        "dhaba", "food", "hungerbox", "hunger box", "athithi","uta","khana",
+        "mcdonald's"
     ],
 
     "transport": [
         "bus", "bus charge", "bus pass", "petrol", "fuel", "ola", "uber", "cab", "auto",
-        "rickshaw", "rikshaw", "train", "sleeper", "parking", "bike", "scooty", "transport",
+        "rickshaw", "rikshaw", "train", "metro", "sleeper", "parking", "transport",
     ],
 
     "rent": ["rent", "room rent", "deposit", "room expenses", "room deposit", "room deposit & rent"],
 
     "utilities": [
         "light bill", "electricity", "light", "gas bill", "gas", "wifi", "tv bill", "cylinder",
+        "recharge",
     ],
 
     "shopping": [
-        "dmart", "market", "dress", "shirt", "pant", "t shirt", "shoes", "chappal", "slipper",
+        "shopping", "dmart", "market", "dress", "shirt", "pant", "t shirt", "shoes", "chappal", "slipper",
         "book", "bag", "umbrella", "mobile", "watch", "charger", "earphone", "earbuds", "screen guard",
         "screenguard", "thermosteel", "brush", "shampoo", "soap", "powder", "colgate", "stationary",
         "stationery", "home items", "home expense", "home use", "mirror", "matress", "mattress", "fan",
@@ -98,7 +100,7 @@ CATEGORY_MAP = {
 
     "health": [
         "hospital", "doctor", "tablet", "medical", "medicine", "injection", "dolo", "ors",
-        "calcium", "leg oil", "moov",
+        "calcium", "leg oil", "moov", "insurance",
     ],
 
     "investment": ["sip", "mutual fund", "lic"],
@@ -128,7 +130,8 @@ CATEGORY_MAP = {
     "Fitness": ["gym", "marathon", "yoga", "exercise", "health club", "swimming", "run"],
 
     "events": [
-        "festival", "sankalp marriage", "annappa marriage", "wedding", "vaibhav marriage", "vivek marriage", "gift", "gifts & events", "fair"
+        "festival", "diwali", "yatra", "marriage", "ganapati", "ganapathi", "ganesh",
+        "wedding", "gift", "gifts & events", "fair"
     ],
 
     "maintenance": [
@@ -156,6 +159,15 @@ def categorize(expense):
     # Ignore total/month rows
     if exp.startswith("total"):
         return "unrecognized"
+
+    if re.search(r"\btirupati\b", exp):
+        return "trip"
+
+    if re.search(r"\bhotel\b", exp):
+        return "food"
+
+    if re.search(r"\btrip\b", exp):
+        return "trip"
 
     for category, keywords in CATEGORY_MAP.items():
         for keyword in keywords:

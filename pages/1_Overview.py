@@ -9,6 +9,9 @@ from components.charts import (
     show_category_chart
 )
 from components.insights import show_smart_insights
+from components.theme import apply_theme, show_hero
+
+apply_theme()
 
 db, all_data = setup()
 all_data = all_data.copy()
@@ -28,7 +31,11 @@ filtered_data = apply_filters(all_data)
 # ---------------------------
 # PAGE TITLE
 # ---------------------------
-st.title("📊 Overview")
+show_hero(
+    "Overview",
+    "Track spending across the periods and categories that matter to you.",
+    icon="📊",
+)
 
 # ---------------------------
 # OVERVIEW

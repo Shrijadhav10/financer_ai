@@ -32,12 +32,24 @@ def _normalize_year(year_str):
     return year
 
 
+def extract_months(query):
+    """Return distinct month numbers mentioned in the query, in query order."""
+    month_names = re.findall(rf"\b{MONTH_NAME_PATTERN}\b", query.lower())
+    return list(dict.fromkeys(MONTHS[name] for name in month_names))
+
+
 def extract_date_filter(query):
     """Extract month/year/day from a natural language query."""
     query_lower = query.lower()
     current_date = datetime.now()
     current_month = current_date.month
     current_year = current_date.year
+
+    if re.search(r'\b(this year|current year)\b', query_lower):
+        return None, current_year, None
+
+    if re.search(r'\blast year\b', query_lower):
+        return None, current_year - 1, None
 
     if re.search(r'\b(this month|current month)\b', query_lower):
         return current_month, current_year, None
@@ -76,18 +88,25 @@ def extract_date_filter(query):
             year = _normalize_year(year_match.group(1)) if year_match else current_year
             return month_num, year, None
 
+    year_match = re.search(r'\b(20\d{2})\b', query_lower)
+    if year_match and re.search(
+        r'\b(spend|spent|spending|expense|expenses|transaction|transactions|year)\b',
+        query_lower,
+    ):
+        return None, int(year_match.group(1)), None
+
     return None, None, None
 
 
 def filter_by_date(df, month, year, day=None):
-    """Filter dataframe by month, year, and optional day."""
-    if month is None or year is None:
+    """Filter dataframe by year, optional month, and optional day."""
+    if year is None:
         return df
 
-    filtered = df[
-        (df['date'].dt.month == month) &
-        (df['date'].dt.year == year)
-    ]
+    filtered = df[df['date'].dt.year == year]
+
+    if month is not None:
+        filtered = filtered[filtered['date'].dt.month == month]
 
     if day is not None:
         filtered = filtered[filtered['date'].dt.day == day]
@@ -96,8 +115,11 @@ def filter_by_date(df, month, year, day=None):
 
 
 def get_month_year_text(month, year):
-    if month is None or year is None:
+    if year is None:
         return "all time"
+
+    if month is None:
+        return str(year)
 
     month_names = {
         1: 'January', 2: 'February', 3: 'March', 4: 'April',
@@ -108,8 +130,11 @@ def get_month_year_text(month, year):
 
 
 def get_day_month_year_text(month, year, day=None):
-    if month is None or year is None:
+    if year is None:
         return "all time"
+
+    if month is None:
+        return str(year)
 
     month_names = {
         1: 'January', 2: 'February', 3: 'March', 4: 'April',
