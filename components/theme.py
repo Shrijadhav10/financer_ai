@@ -45,10 +45,6 @@ def apply_theme():
           [data-testid="stSidebar"] [data-baseweb="tag"] * {
             color: #ffffff !important;
           }
-          section[data-testid="stSidebar"] {
-            width: 18rem !important;
-            min-width: 18rem !important;
-          }
           [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
             color: #b6bec9;
           }
@@ -172,11 +168,31 @@ def apply_theme():
               min-width: calc(50% - .75rem) !important;
             }
           }
-          @media (max-width: 700px) {
-            main .block-container { padding: 1rem .85rem 2rem; }
-            .hero { padding: 1.45rem 1.2rem; border-radius: 18px; }
-            .hero h1 { font-size: 1.7rem; }
-            div[data-testid="stMetric"] { min-height: 6rem; padding: .8rem; }
+          @media (max-width: 760px) {
+            main .block-container {
+              width: 100%;
+              max-width: 100%;
+              padding: 1rem .8rem 2rem;
+            }
+            .hero { padding: 1.35rem 1.1rem; border-radius: 18px; }
+            .hero h1 { font-size: 1.65rem; }
+            .hero p { font-size: .95rem; }
+            div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]) {
+              flex-direction: column !important;
+              gap: .7rem;
+            }
+            div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"])
+              > div[data-testid="column"] {
+              flex: 1 1 100% !important;
+              width: 100% !important;
+              min-width: 100% !important;
+            }
+            div[data-testid="stMetric"] { min-height: 5.5rem; padding: .8rem; }
+            div[data-testid="stMetricValue"] {
+              font-size: clamp(1.05rem, 5vw, 1.45rem);
+              white-space: normal;
+              overflow-wrap: anywhere;
+            }
             div[data-testid="stChatMessage"] {
               padding: .45rem .55rem;
               border-radius: 13px;
