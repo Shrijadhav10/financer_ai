@@ -83,7 +83,7 @@ def extract_date_filter(query):
         return month, year, day
 
     for month_name, month_num in MONTHS.items():
-        if month_name in query_lower:
+        if re.search(rf"\b{re.escape(month_name)}\b", query_lower):
             year_match = re.search(r'\b(20\d{2}|[0-9]{1,2})\b', query_lower)
             year = _normalize_year(year_match.group(1)) if year_match else current_year
             return month_num, year, None
