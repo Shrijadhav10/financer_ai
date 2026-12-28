@@ -1,6 +1,8 @@
 import re
 from typing import Callable, Optional
 
+import pandas as pd
+
 from components.query_rewriter import resolve_query
 from agents.intent_router import detect_intent
 from utils.date_extractor import (
@@ -109,12 +111,45 @@ def _monthly_exclusion_facts(df, excluded_categories):
     )
 
 
+def _is_standalone_period_expense_query(query):
+    if not re.search(
+        r"\b(?:expense|expenses|spending|expenditure)\b",
+        query,
+        re.IGNORECASE,
+    ):
+        return False
+
+    if re.search(
+        r"\b(?:places?|destinations?|items?|transactions?|records?|entries?)\b",
+        query,
+        re.IGNORECASE,
+    ):
+        return False
+
+    _, year, _ = extract_date_filter(query)
+    return year is not None
+
+
+def _is_monthly_breakdown_query(query):
+    return bool(
+        re.search(
+            r"\b(?:monthly|month[- ]wise|monthwise|month by month|per month|each month)\b",
+            query,
+            re.IGNORECASE,
+        )
+    )
+
+
 def _inherit_history_context(query, history, df):
     if not history:
         return query
 
     category = _find_requested_category(query, df)
-    if category is None:
+    if (
+        category is None
+        and not _is_standalone_period_expense_query(query)
+        and not _is_monthly_breakdown_query(query)
+    ):
         for line in reversed(history.splitlines()):
             category = _find_requested_category(line, df)
             if category is not None:
@@ -227,6 +262,107 @@ def _item_transaction_dates(query, df, item_name):
     )
 
 
+def _trailing_month_count(query):
+    match = re.search(
+        r"\b(?:last|past|previous)\s+(\d{1,2})\s+months?\b",
+        query,
+        re.IGNORECASE,
+    )
+    if not match:
+        return None
+
+    month_count = int(match.group(1))
+    return month_count if 1 <= month_count <= 36 else None
+
+
+def _trailing_monthly_spend_response(query, df):
+    month_count = _trailing_month_count(query)
+    if (
+        month_count is None
+        or not re.search(r"\b(?:spend|spent|spending|expense|expenses)\b", query, re.I)
+        or _find_requested_category(query, df) is not None
+        or re.search(
+            r"\b(?:except|excluding|exclude|other than|not including|apart from|"
+            r"transaction|transactions|records|entries|when|dates?)\b",
+            query,
+            re.IGNORECASE,
+        )
+    ):
+        return None
+
+    end_date = pd.Timestamp.now().normalize()
+    start_date = end_date - pd.DateOffset(months=month_count)
+    period_range = pd.period_range(
+        start=start_date.to_period("M"),
+        end=end_date.to_period("M"),
+        freq="M",
+    )
+    selected = df.loc[
+        df["date"].between(start_date, end_date, inclusive="both")
+    ]
+    totals = selected.groupby(selected["date"].dt.to_period("M"))["price"].sum()
+
+    lines = []
+    for period in period_range:
+        if period in totals.index:
+            lines.append(f"{period.strftime('%b %Y')}: {format_inr(totals[period], 2)}")
+        else:
+            lines.append(f"{period.strftime('%b %Y')}: No transactions recorded")
+
+    return (
+        f"Monthly spending for the last {month_count} months "
+        f"({start_date.strftime('%d %b %Y')} – {end_date.strftime('%d %b %Y')}). "
+        "The first and last month may be partial:\n"
+        + "\n".join(lines)
+        + f"\nTotal recorded spend: {format_inr(selected['price'].sum(), 2)}"
+    )
+
+
+def _yearly_monthly_spend_response(query, df):
+    if not _is_monthly_breakdown_query(query):
+        return None
+
+    _, year, _ = extract_date_filter(query)
+    if year is None:
+        year_match = re.search(r"\b(20\d{2})\b", query)
+        if year_match:
+            year = int(year_match.group(1))
+
+    if (
+        year is None
+        or _find_requested_category(query, df) is not None
+        or re.search(
+            r"\b(?:except|excluding|exclude|other than|not including|apart from|"
+            r"transaction|transactions|records|entries|when|dates?)\b",
+            query,
+            re.IGNORECASE,
+        )
+    ):
+        return None
+
+    selected = df.loc[df["date"].dt.year == year]
+    totals = selected.groupby(selected["date"].dt.month)["price"].sum()
+    current_period = pd.Timestamp.now().to_period("M")
+    lines = []
+    for month_number in range(1, 13):
+        month_label = pd.Timestamp(year=year, month=month_number, day=1).strftime("%B")
+        if month_number in totals.index:
+            lines.append(
+                f"{month_label}: {format_inr(totals[month_number], 2)}"
+            )
+        elif pd.Period(year=year, month=month_number, freq="M") > current_period:
+            lines.append(f"{month_label}: Not elapsed")
+        else:
+            lines.append(f"{month_label}: No records in the loaded data")
+
+    return (
+        f"Month-wise spend for {year} (based on loaded records):\n"
+        + "\n".join(lines)
+        + f"\nTotal recorded spend for {year}: "
+        + format_inr(selected["price"].sum(), 2)
+    )
+
+
 def _generate_llm_response(
     query,
     df,
@@ -288,6 +424,15 @@ def _run_finance_agent_impl(
         query_lower,
     ):
         return "Hi! What would you like to know about your finances?"
+
+    if not force_llm:
+        monthly_spend_response = _trailing_monthly_spend_response(query, df)
+        if monthly_spend_response is not None:
+            return monthly_spend_response
+
+        yearly_monthly_response = _yearly_monthly_spend_response(query, df)
+        if yearly_monthly_response is not None:
+            return yearly_monthly_response
 
     item_dates_match = re.search(
         r"\bwhen\b.*?\b(?:spend|spent|purchase|bought)\b.*?\bon\s+(.+?)\s*[?.!]*$",
@@ -480,8 +625,17 @@ def _run_finance_agent_impl(
         )
 
     if history and len(mentioned_months) <= 1:
-        query = resolve_query(query, history)
+        if (
+            not _is_standalone_period_expense_query(query)
+            and not _is_monthly_breakdown_query(query)
+        ):
+            query = resolve_query(query, history)
         query = _inherit_history_context(query, history, df)
+
+    if not force_llm:
+        yearly_monthly_response = _yearly_monthly_spend_response(query, df)
+        if yearly_monthly_response is not None:
+            return yearly_monthly_response
 
     category = _find_requested_category(query, df)
     query_lower = query.lower()
@@ -910,6 +1064,20 @@ def _calculations_answer(query, context):
         lowered,
     ):
         return CALCULATION_ONLY_HELP
+
+    monthly_spend_response = _trailing_monthly_spend_response(
+        query,
+        context["df"],
+    )
+    if monthly_spend_response is not None:
+        return monthly_spend_response
+
+    yearly_monthly_response = _yearly_monthly_spend_response(
+        query,
+        context["df"],
+    )
+    if yearly_monthly_response is not None:
+        return yearly_monthly_response
 
     has_exclusion = re.search(
         r"\b(?:except|excluding|exclude|other than|not including|apart from)\b",
